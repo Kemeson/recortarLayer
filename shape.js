@@ -80,6 +80,13 @@ input2.addEventListener('change', function () {
       // Aqui você pode fazer algo com intersecoesCollection
       // ex: enviar para servidor, exibir tabela, etc.
 
+      // Verifica se já temos a geometria de referência
+      if (intersecoesCollection.features.length == 0) {
+        alert('O shapefile carregado não possui interseção.');
+        input2.value = '';
+        return;
+      }
+
       console.log('Interseções encontradas:', intersecoesCollection);
 
       // Limpa input
