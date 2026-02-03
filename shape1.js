@@ -6,11 +6,10 @@ const input1 = document.querySelector('#shapeFile1');
 // Carregar shapefile de referência
 input1.addEventListener('change', function () {
 
+  // limpa mapa
   map.eachLayer(function (layer) {
       map.removeLayer(layer);
   });
-
-  // adicionar mapa e camadas iniciais
 
   map.addLayer(basemap);
 
@@ -22,39 +21,68 @@ input1.addEventListener('change', function () {
   fr.readAsArrayBuffer(file);
 
   function receiveBinary() {
+
     const result = fr.result;
-    const shpfile = new L.Shapefile(result, { encoding: 'utf-8' });
+
+    const shpfile = new L.Shapefile(result, {
+      encoding: 'utf-8'
+    });
 
     shpfile.on('data:loaded', function () {
-      // Converte para GeoJSON
+
       const geojson = shpfile.toGeoJSON();
 
-      // Armazena a geometria de referência (primeira feature)
-      if (geojson.features && geojson.features.length > 0) {
-        imovelReferencia = geojson.features[0]; // armazena a feature completa
-        console.log('Geometria de referência carregada com sucesso');
+      // ==============================
+      // 🔒 VALIDAÇÕES NOVAS
+      // ==============================
 
-        // Adiciona ao mapa (opcional – pode comentar se não quiser exibir)
-        map.addLayer(shpfile);
-        map.fitBounds(shpfile.getBounds());
-
-        // Limpa o input
-        input1.value = '';
-      } else {
-        alert('Nenhuma feature encontrada no shapefile de referência.');
+      if (!geojson.features || geojson.features.length === 0) {
+        alert('Nenhuma feição encontrada no shapefile.');
+        limpar();
+        return;
       }
+
+      // apenas 1 feature
+      if (geojson.features.length !== 1) {
+        alert('O shapefile deve conter APENAS 1 polígono.');
+        limpar();
+        return;
+      }
+
+      const feature = geojson.features[0];
+
+      // aceitar somente Polygon
+      if (feature.geometry.type !== 'Polygon') {
+        alert('Somente POLÍGONO simples é permitido. Multipolygon ou outros tipos não são aceitos.');
+        limpar();
+        return;
+      }
+
+      // ==============================
+      // ✔ passou nas validações
+      // ==============================
+
+      imovelReferencia = feature;
+
+      console.log('Polígono válido carregado com sucesso');
+
+      map.addLayer(shpfile);
+      map.fitBounds(shpfile.getBounds());
+
+      input1.value = '';
     });
 
     shpfile.on('data:error', function (err) {
-      console.error('Erro ao carregar shapefile de referência:', err);
-      alert('Erro ao carregar o shapefile de referência.');
+      console.error(err);
+      alert('Erro ao carregar o shapefile.');
     });
   }
 });
 
 
-
 function limpar() {
+
+    console.log('Teste');
 
     map.eachLayer(function (layer) {
         map.removeLayer(layer);
@@ -67,6 +95,9 @@ function limpar() {
 
     map.addLayer(basemap);
     map.setView([latit, long], zm);
+
+    input1.value = '';
+    input2.value = '';
 
     // ← Importante: desabilitar novamente
     atualizarEstadoBotaoExportacao();
