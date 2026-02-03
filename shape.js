@@ -7,6 +7,19 @@ const intersecoesCollection = {
 
 // Carregar shapefile a ser cortado/intersectado
 input2.addEventListener('change', function () {
+
+    map.eachLayer(function (layer) {
+      map.removeLayer(layer);
+    });
+
+      L.geoJson(imovelReferencia, {}).addTo(map);
+    // adicionar mapa e camadas iniciais
+
+    map.addLayer(basemap);
+
+
+  intersecoesCollection.features = [];
+
   const file = input2.files[0];
   if (!file) return;
 
