@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+
+<title>Shapefile Intersection Map Tool | Leaflet Web GIS Viewer</title>
+
+<meta name="description"
+content="Online GIS tool to upload, visualize and intersect shapefiles directly in the browser. Export results as GeoJSON, KML or Shapefile using Leaflet and Turf.js.">
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="./Mapa/leaflet/leaflet.css" />
+<script src="./Mapa/leaflet/leaflet.js"></script>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
+<!-- Bibliotecas GIS -->
+<script src="https://npmcdn.com/@turf/turf/turf.min.js"></script>
+<script src="./Mapa/leaflet/leaflet.shpfile.js"></script>
+<script src="./Mapa/leaflet/shp.js"></script>
+<script src="./Mapa/leaflet/FileSaver.min.js"></script>
+<script src="https://unpkg.com/@mapbox/shp-write@0.4.3/shpwrite.js"></script>
+<script src="./Mapa/leaflet/tokml.js"></script>
+
+<!-- Leaflet MarkerCluster -->
+
+<link rel="stylesheet" href="./Mapa/leaflet/MarkerCluster.css" />
+
+<link rel="stylesheet" href="./Mapa/leaflet/MarkerCluster.Default.css" />
+
+<script src="./Mapa/leaflet/leaflet.markercluster.js"></script>
+
+<!-- Leaflet jszip -->
+
+<script src="./Mapa/leaflet/jszip.js"></script>
+
+<!--- jszip -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+
+<!-- Leaflet ShapeFile -->
+
+<script src="./Mapa/leaflet/leaflet.shpfile.js"></script>
+
+<script src="./Mapa/leaflet/shp.js"></script>
+
+<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+
+<!-- Leaflet KML -->
+
+<script src="./Mapa/leaflet/L.KML.js"></script>
+
+
+<!--- Leaflet Omnivore -->
+
+<script src='//api.tiles.mapbox.com/mapbox.js/plugins/leaflet-omnivore/v0.3.1/leaflet-omnivore.min.js'></script>
+
+<!-- Leaflet proj4 -->
+
+<script src="./Mapa/leaflet/proj4-compressed.js"></script>
+
+<script src="./Mapa/leaflet/proj4leaflet.js"></script>
+
+<style>
+
+/* =========================
+   🌍 LAYOUT GERAL
+========================= */
+
+body{
+    background:#eef2f7;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+}
+
+.container{
+    max-width:1400px;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+.app-title{
+    font-weight:700;
+    letter-spacing:.3px;
+}
+
+.subtitle{
+    font-size:.9rem;
+    color:#6c757d;
+}
+
+/* =========================
+   MAPA
+========================= */
+
+#map{
+    height:70vh;          /* ocupa mais tela */
+    min-height:500px;
+    border-radius:16px;
+    border:1px solid #dfe3e8;
+    box-shadow:0 6px 18px rgba(0,0,0,.08);
+}
+
+/* =========================
+   CARDS
+========================= */
+
+.card{
+    border:none;
+    border-radius:18px;
+    box-shadow:0 6px 16px rgba(0,0,0,.06);
+}
+
+/* =========================
+   INPUT FILE (estilo dropzone)
+========================= */
+
+.file-upload{
+    border:2px dashed #cfd6dd;
+    border-radius:14px;
+    padding:28px;
+    background:#f9fbfd;
+    text-align:center;
+    cursor:pointer;
+    transition:.25s;
+}
+
+.file-upload:hover{
+    border-color:#0d6efd;
+    background:#eef6ff;
+}
+
+.file-upload input{
+    display:none;
+}
+
+/* =========================
+   BOTÕES
+========================= */
+
+.btn{
+    border-radius:10px;
+    padding:.55rem 1.2rem;
+}
+
+.btn-success{
+    font-weight:600;
+}
+
+/* =========================
+   DESCRIÇÃO
+========================= */
+
+.about-text{
+    font-size:.95rem;
+    line-height:1.6;
+}
+
+/* =========================
+   RESPONSIVO
+========================= */
+
+@media (max-width:768px){
+
+    #map{
+        height:60vh;
+    }
+
+    .file-upload{
+        padding:20px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container py-4">
+
+    <!-- HEADER -->
+    <div class="text-center mb-4">
+        <h2 class="app-title">🗺️ Shapefile Intersection Map Tool</h2>
+        <div class="subtitle">
+            Upload • Visualize • Intersect • Export
+        </div>
+    </div>
+
+
+    <!-- MAPA -->
+    <div class="card mb-4">
+        <div class="card-body p-2">
+            <div id="map"></div>
+        </div>
+    </div>
+
+
+    <!-- CONTROLES -->
+    <div class="card mb-4">
+        <div class="card-body">
+
+            <div class="row g-4 align-items-end">
+
+                <!-- Upload -->
+                <div class="col-lg-6">
+
+                    <label class="form-label fw-semibold">
+                        Upload file (GeoJSON / Shapefile / KML)
+                    </label>
+
+                    <label class="file-upload w-100">
+                        📂 Click or drop file here
+                        <input type="file" id="uploadFile" accept=".kml,.json,.geojson,.zip">
+                    </label>
+
+                </div>
+
+                <!-- Export -->
+                <div class="col-lg-3">
+
+                    <label class="form-label fw-semibold">
+                        Export format
+                    </label>
+
+                    <select id="formatoExportacao" class="form-select">
+                        <option value="">Select...</option>
+                        <option value="geojson">GeoJSON (.json)</option>
+                        <option value="kml">KML (.kml)</option>
+                        <option value="shapefile">Shapefile (.zip)</option>
+                    </select>
+
+                </div>
+
+                <!-- Ações -->
+                <div class="col-lg-3 d-grid gap-2">
+
+                    <button class="btn btn-secondary" onclick="limpar()">
+                        🧹 Clear Map
+                    </button>
+
+                    <button
+                        id="btnExportar"
+                        class="btn btn-success"
+                        onclick="exportarIntersecoes()"
+                        disabled
+                    >
+                        ⬇ Download Intersections
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- SOBRE -->
+    <div class="card">
+        <div class="card-body about-text text-muted">
+
+            <h5 class="fw-bold mb-3">About this Web GIS Tool</h5>
+
+            <p>
+                Upload, visualize and analyze Shapefiles directly in your browser using
+                Leaflet + Turf.js. Overlay layers, calculate spatial intersections and
+                export results instantly — no desktop GIS required.
+            </p>
+
+            <p class="mb-0">
+                Ideal for GIS professionals, environmental analysis, engineering and land
+                management workflows.
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Scripts do projeto -->
+<script src="./subirArquivoGeo.js"></script>
+<script src="./Mapa/mapa.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
